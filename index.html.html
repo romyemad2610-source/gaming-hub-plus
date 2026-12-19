@@ -1,0 +1,266 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaming Hub Pro</title>
+<style>
+* {box-sizing:border-box}
+body {
+ margin:0;background:#080d18;color:#eef4ff;
+ font-family:Arial,sans-serif;
+}
+header {
+ padding:25px 7%;background:#101a2c;
+ border-bottom:1px solid #253650;
+ display:flex;justify-content:space-between;align-items:center;
+}
+.logo {font-size:24px;font-weight:bold;color:#35baff}
+nav {display:flex;gap:10px;flex-wrap:wrap}
+button {
+ background:#172840;color:white;border:1px solid #294666;
+ padding:11px 16px;border-radius:9px;cursor:pointer;
+}
+button:hover,.active {background:#087fd1;border-color:#087fd1}
+main {max-width:1100px;margin:auto;padding:30px 20px}
+h1 {font-size:32px;margin-bottom:8px}
+.muted {color:#91a5c0}
+.grid {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:17px;margin:22px 0;
+}
+.card {
+ background:#111d30;border:1px solid #253a56;
+ border-radius:15px;padding:22px;
+}
+.number {font-size:32px;font-weight:bold;color:#39baff;margin:12px 0}
+input {
+ background:#080f1e;border:1px solid #304764;color:white;
+ padding:12px;border-radius:8px;width:100%;margin:8px 0;
+}
+.progress {height:9px;background:#26364d;border-radius:10px;overflow:hidden}
+.bar {height:100%;width:0;background:#26baff;transition:.3s}
+.item {display:flex;gap:10px;align-items:center;margin:15px 0}
+.item input {width:auto;margin:0}
+.delete {margin-left:auto;color:#ff7b7b;padding:6px 10px}
+.page {display:none}
+.page.show {display:block}
+footer {text-align:center;color:#657d9e;padding:30px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">⚡ GAMING HUB PRO</div>
+ <nav>
+  <button class="active" onclick="showPage('home',this)">Home</button>
+  <button onclick="showPage('goals',this)">Goals</button>
+  <button onclick="showPage('setup',this)">PC Setup</button>
+  <button onclick="showPage('tips',this)">Tips</button>
+ </nav>
+</header>
+
+<main>
+<section id="home" class="page show">
+ <p class="muted">YOUR PERSONAL GAMING SPACE</p>
+ <h1>Welcome, Gamer! 🎮</h1>
+ <p class="muted">Improve your setup. Track your progress. Level up.</p>
+
+ <div class="grid">
+  <div class="card">
+   <p class="muted">YOUR XP</p>
+   <div class="number" id="xp">0 XP</div>
+   <p class="muted" id="level">Level 1</p>
+  </div>
+  <div class="card">
+   <p class="muted">COMPLETED TASKS</p>
+   <div class="number" id="completed">0</div>
+   <p class="muted">Keep going!</p>
+  </div>
+  <div class="card">
+   <p class="muted">YOUR GOALS</p>
+   <div class="number" id="goalCount">0</div>
+   <p class="muted">Personal targets</p>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>🏆 Your level progress</h2>
+  <div class="progress"><div class="bar" id="levelBar"></div></div>
+  <p class="muted" id="progressText">0 / 100 XP to next level</p>
+ </div>
+</section>
+
+<section id="goals" class="page">
+ <h1>🎯 My Goals</h1>
+ <p class="muted">Add your gaming goals and complete them to earn XP.</p>
+ <div class="card">
+  <input id="goalInput" placeholder="Example: Improve my Fortnite skills">
+  <button onclick="addGoal()">+ Add Goal</button>
+  <div id="goalList"></div>
+ </div>
+</section>
+
+<section id="setup" class="page">
+ <h1>🖥️ PC Optimization Checklist</h1>
+ <p class="muted">Complete these safe maintenance tasks.</p>
+ <div class="card">
+  <div id="tasks"></div>
+  <div class="progress"><div class="bar" id="taskBar"></div></div>
+  <p id="taskProgress" class="muted">0% completed</p>
+ </div>
+</section>
+
+<section id="tips" class="page">
+ <h1>💡 Gaming Tips</h1>
+ <div class="card">
+  <p class="muted">YOUR DAILY TIP</p>
+  <h2 id="tip">Keep your graphics drivers updated.</h2>
+  <button onclick="nextTip()">Next Tip →</button>
+ </div>
+ <div class="card">
+  <h2>Remember</h2>
+  <p>Better performance isn't always about higher graphics. Smooth and stable gameplay matters too.</p>
+ </div>
+</section>
+</main>
+
+<footer>GAMING HUB PRO • BUILT FOR GAMERS ⚡</footer>
+
+<script>
+const saved = JSON.parse(localStorage.getItem("gamingHubData") || "{}");
+
+let goals = saved.goals || [];
+let checks = saved.checks || [];
+let xp = saved.xp || 0;
+
+const taskNames = [
+ "Check for Windows updates",
+ "Check graphics driver updates",
+ "Close unnecessary background apps",
+ "Check available storage",
+ "Review in-game graphics settings",
+ "Make sure PC ventilation is clear",
+ "Restart PC when needed"
+];
+
+function save() {
+ localStorage.setItem("gamingHubData",JSON.stringify({
+  goals,checks,xp
+ }));
+ updateStats();
+}
+
+function showPage(id,button) {
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("show"));
+ document.getElementById(id).classList.add("show");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+}
+
+function addGoal() {
+ const input=document.getElementById("goalInput");
+ const value=input.value.trim();
+ if(!value)return;
+ goals.push({text:value,done:false});
+ input.value="";
+ save();
+ renderGoals();
+}
+
+function toggleGoal(i) {
+ if(!goals[i].done) xp+=10;
+ else xp=Math.max(0,xp-10);
+ goals[i].done=!goals[i].done;
+ save();
+ renderGoals();
+}
+
+function deleteGoal(i) {
+ goals.splice(i,1);
+ save();
+ renderGoals();
+}
+
+function renderGoals() {
+ document.getElementById("goalList").innerHTML="";
+ goals.forEach((g,i)=>{
+  const row=document.createElement("div");
+  row.className="item";
+  const check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=g.done;
+  check.onchange=()=>toggleGoal(i);
+  const label=document.createElement("span");
+  label.textContent=g.text;
+  if(g.done)label.style.textDecoration="line-through";
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="Delete";
+  del.onclick=()=>deleteGoal(i);
+  row.append(check,label,del);
+  document.getElementById("goalList").append(row);
+ });
+ updateStats();
+}
+
+function renderTasks() {
+ const area=document.getElementById("tasks");
+ area.innerHTML="";
+ taskNames.forEach((name,i)=>{
+  const row=document.createElement("div");
+  row.className="item";
+  const check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=checks.includes(i);
+  check.onchange=()=>{
+   if(check.checked) {
+    checks.push(i);xp+=5;
+   } else {
+    checks=checks.filter(x=>x!==i);xp=Math.max(0,xp-5);
+   }
+   save();
+   renderTasks();
+  };
+  const label=document.createElement("span");
+  label.textContent=name;
+  row.append(check,label);
+  area.append(row);
+ });
+ const percent=Math.round(checks.length/taskNames.length*100);
+ document.getElementById("taskBar").style.width=percent+"%";
+ document.getElementById("taskProgress").textContent=percent+"% completed";
+}
+
+function updateStats() {
+ document.getElementById("xp").textContent=xp+" XP";
+ document.getElementById("level").textContent="Level "+(Math.floor(xp/100)+1);
+ document.getElementById("completed").textContent=checks.length;
+ document.getElementById("goalCount").textContent=goals.length;
+ document.getElementById("levelBar").style.width=(xp%100)+"%";
+ document.getElementById("progressText").textContent=(xp%100)+" / 100 XP to next level";
+}
+
+const tips=[
+ "Keep your graphics drivers updated.",
+ "Close unnecessary background applications.",
+ "Keep your PC properly ventilated.",
+ "Use graphics settings your PC can handle.",
+ "Check your internet connection when ping is high.",
+ "Keep enough free storage space.",
+ "A stable frame rate is better than an unstable high FPS."
+];
+let tipIndex=0;
+function nextTip() {
+ tipIndex=(tipIndex+1)%tips.length;
+ document.getElementById("tip").textContent=tips[tipIndex];
+}
+
+renderGoals();
+renderTasks();
+updateStats();
+</script>
+</body>
+</html>
